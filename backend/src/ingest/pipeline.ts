@@ -47,7 +47,7 @@ export async function processVersion(versionId: string): Promise<void> {
       );
     }
 
-    const warnings = scanForInjection(chunks, parsed.hasPages);
+    const warnings = scanForInjection(parsed);
 
     // Prefix the title so a chunk like "Notice period: 60 days" still matches "contract notice period".
     const embeddings = await ai.embed(chunks.map((c) => `Document: ${v.title}\n\n${c.content}`));

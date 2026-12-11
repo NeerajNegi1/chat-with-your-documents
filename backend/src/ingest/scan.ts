@@ -1,4 +1,4 @@
-import type { Chunk } from "./types.js";
+import type { ParsedDocument } from "./types.js";
 
 /**
  * Flags text that reads like instructions aimed at an AI ("ignore previous instructions", "you are
@@ -14,17 +14,19 @@ const PATTERNS: RegExp[] = [
   /\b(do not|don't) (tell|reveal to|mention to) the user\b/i,
 ];
 
-export function scanForInjection(chunks: Chunk[], hasPages: boolean): string[] {
+export function scanForInjection(doc: ParsedDocument): string[] {
   const pages = new Set<number>();
   let found = false;
-  for (const c of chunks) {
-    if (PATTERNS.some((p) => p.test(c.content))) {
+  for (const p of doc.pages) {
+    // Scan per block and per page so a phrase split across two blocks is still caught.
+    const texts = [...p.blocks.map((b) => b.text), p.blocks.map((b) => b.text).join(" ")];
+    if (texts.some((t) => PATTERNS.some((re) => re.test(t)))) {
       found = true;
-      pages.add(c.pageStart);
+      pages.add(p.page);
     }
   }
   if (!found) return [];
-  const where = hasPages ? ` (page ${[...pages].sort((a, b) => a - b).slice(0, 5).join(", ")})` : "";
+  const where = doc.hasPages ? ` (page ${[...pages].sort((a, b) => a - b).slice(0, 5).join(", ")})` : "";
   return [
     `This document contains text that looks like instructions to an AI assistant${where}. It is treated as plain content and never followed, but you may want to check where the file came from.`,
   ];
