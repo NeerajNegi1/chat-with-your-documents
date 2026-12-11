@@ -25,7 +25,7 @@ export interface Line {
   cells: string[];
 }
 
-const CELL_GAP_EM = 1.6; // a gap wider than this many font-sizes starts a new cell
+const CELL_GAP_EM = 1.0; // a gap wider than this many font-sizes starts a new cell (word spaces are ~0.25em)
 const SPACE_GAP_EM = 0.12;
 
 export function fragmentsToLines(fragments: TextFragment[]): Line[] {
@@ -131,20 +131,22 @@ function median(xs: number[]): number {
  * bottom of most pages add noise to every chunk and can dominate keyword search.
  */
 export function stripRepeatedEdges<T>(pages: T[][], textOf: (line: T) => string, isTableRow: (line: T) => boolean = () => false): T[][] {
-  if (pages.length < 4) return pages.map((p) => p.filter((l) => !isPageNumber(textOf(l))));
+  if (pages.length < 3) return pages.map((p) => p.filter((l) => !isPageNumber(textOf(l))));
   const counts = new Map<string, number>();
   for (const lines of pages) {
     const edges = new Set([...lines.slice(0, 2), ...lines.slice(-2)].map((l) => normEdge(textOf(l))));
     for (const e of edges) counts.set(e, (counts.get(e) ?? 0) + 1);
   }
-  const repeated = new Set([...counts].filter(([k, n]) => k && n >= pages.length * 0.6).map(([k]) => k));
+  const repeated = new Set([...counts].filter(([k, n]) => k && n >= Math.max(3, pages.length * 0.6)).map(([k]) => k));
   return pages.map((lines) =>
     lines.filter((l, i) => {
       const text = textOf(l);
       if (isPageNumber(text)) return false;
-      const atEdge = i < 2 || i >= lines.length - 2;
-      // A table header repeated on every page is content, not a running header: keep it.
-      return !(atEdge && !isTableRow(l) && text.length <= 100 && repeated.has(normEdge(text)));
+      const atTop = i < 2;
+      const atBottom = i >= lines.length - 2;
+      // A table header repeated at the top of every page is content, not a running header: keep it.
+      const keepAsTableHeader = atTop && isTableRow(l);
+      return !((atTop || atBottom) && !keepAsTableHeader && text.length <= 100 && repeated.has(normEdge(text)));
     }),
   );
 }

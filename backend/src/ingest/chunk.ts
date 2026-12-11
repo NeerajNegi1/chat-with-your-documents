@@ -1,11 +1,11 @@
 import type { Block, Chunk, ParsedPage } from "./types.js";
 
 export interface ChunkOptions {
-  maxChars: number; // ~ 4 chars per token, so 1800 chars is roughly 450 tokens
+  maxChars: number; // ~ 4 chars per token, so 1200 chars is roughly 300 tokens
   overlapChars: number; // short trailing paragraph carried into the next chunk for context
 }
 
-const DEFAULTS: ChunkOptions = { maxChars: 1800, overlapChars: 300 };
+const DEFAULTS: ChunkOptions = { maxChars: 1200, overlapChars: 300 };
 
 interface PagedBlock extends Block {
   page: number;
@@ -45,7 +45,9 @@ export function chunkPages(pages: ParsedPage[], opts: Partial<ChunkOptions> = {}
   };
 
   for (const b of blocks) {
-    if (size + b.text.length + 2 > o.maxChars && current.length) flush();
+    const newPage = current.length > 0 && b.page !== current[current.length - 1]!.page;
+    // Prefer to break at page boundaries once a chunk has some substance: tighter page citations.
+    if ((size + b.text.length + 2 > o.maxChars || (newPage && size > o.maxChars * 0.5)) && current.length) flush();
     current.push(b);
     size += b.text.length + 2;
     fresh++;
