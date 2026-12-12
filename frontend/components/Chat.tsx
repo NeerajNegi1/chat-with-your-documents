@@ -43,7 +43,9 @@ export function Chat({ conversationId, refresh, ensureConversation, onAsked, sco
     };
   }, [conversationId, refresh]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages, pending]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, pending]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
